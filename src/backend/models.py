@@ -21,6 +21,12 @@ class Incident(BaseModel):
     incident_id: str = Field(..., description="Usually the video filename without extension")
     incident_type: str = Field(..., description="Category of incident")
 
+    start_time: Optional[float] = Field(None, description="Start time of the incident in seconds")
+    end_time: Optional[float] = Field(None, description="End time of the incident in seconds")
+    duration: Optional[float] = Field(None, description="Duration of the incident in seconds")
+
+    summary: Optional[str] = Field(None, description="Short summary of the incident")
+
 
 # -------------------------
 # Entity
@@ -76,3 +82,11 @@ class Asset(BaseModel):
 
     description: Optional[str] = None
     image: Optional[ImageReference] = None
+
+# -------------------------
+# Query
+# -------------------------
+
+class Query(BaseModel):
+    query_id: str
+    query_text: str
