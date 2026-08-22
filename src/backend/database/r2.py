@@ -23,10 +23,39 @@ def upload_file(local_path: str | Path, object_key: str) -> None:
     s3.upload_file(str(local_path), BUCKET, object_key)
 
 
+def resolve_object_key(object_key: str) -> str | None:
+    """Find the exact object key in R2, handling optional folder prefixes or basename matches."""
+    if file_exists(object_key):
+        return object_key
+    all_keys = list_objects()
+    target_name = Path(object_key).name
+    matching = [k for k in all_keys if k == object_key or k.endswith("/" + object_key) or Path(k).name == target_name]
+    return matching[0] if matching else None
+
+
 def download_file(object_key: str, local_path: str | Path) -> None:
     """Download a single file from R2."""
-    Path(local_path).parent.mkdir(parents=True, exist_ok=True)
-    s3.download_file(BUCKET, object_key, str(local_path))
+    local_path = Path(local_path)
+    local_path.parent.mkdir(parents=True, exist_ok=True)
+
+    resolved = resolve_object_key(object_key)
+    if not resolved:
+        raise FileNotFoundError(
+            f"Video file '{object_key}' was not found in your Cloudflare R2 bucket ('{BUCKET}'). "
+            "Please upload the MP4 video using the 'Upload New MP4 to R2' button."
+        )
+
+    s3.download_file(BUCKET, resolved, str(local_path))
+
+    if not local_path.exists() or local_path.stat().st_size == 0:
+        if local_path.exists():
+            try:
+                local_path.unlink()
+            except Exception:
+                pass
+        raise ValueError(
+            f"Downloaded file '{resolved}' from Cloudflare R2 is empty (0 bytes)."
+        )
 
 
 def delete_file(object_key: str) -> None:
@@ -134,11 +163,12 @@ def generate_presigned_url(
     """
     Generate a temporary download URL.
     """
+    resolved = resolve_object_key(object_key) or object_key
     return s3.generate_presigned_url(
         "get_object",
         Params={
             "Bucket": BUCKET,
-            "Key": object_key,
+            "Key": resolved,
         },
         ExpiresIn=expires_in,
     )

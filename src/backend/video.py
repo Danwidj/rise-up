@@ -64,18 +64,24 @@ def probe_video(path: str) -> VideoInfo:
             "ffprobe not found on PATH. Install ffmpeg "
             "(macOS: `brew install ffmpeg`, Ubuntu: `apt install ffmpeg`)."
         )
-    if not os.path.isfile(path):
-        raise ValidationError(f"Video file not found: {path}")
+    abs_path = os.path.abspath(path)
+    if not os.path.isfile(abs_path):
+        raise ValidationError(f"Video file not found: {abs_path}")
 
     proc = subprocess.run(
         ["ffprobe", "-v", "error", "-print_format", "json",
-         "-show_format", "-show_streams", path],
+         "-show_format", "-show_streams", abs_path],
         capture_output=True, text=True,
     )
     if proc.returncode != 0:
-        raise ValidationError(f"ffprobe could not read {path!r}:\n{proc.stderr.strip()}")
+        err_msg = proc.stderr.strip() or proc.stdout.strip() or f"ffprobe exit code {proc.returncode}"
+        raise ValidationError(f"ffprobe could not read {path!r}:\n{err_msg}")
 
-    meta = json.loads(proc.stdout)
+    try:
+        meta = json.loads(proc.stdout)
+    except Exception as e:
+        raise ValidationError(f"Failed to parse ffprobe JSON output: {e}\nRaw output: {proc.stdout[:200]}")
+
     fmt = meta.get("format", {})
     video_stream = next(
         (s for s in meta.get("streams", []) if s.get("codec_type") == "video"), None
@@ -83,7 +89,13 @@ def probe_video(path: str) -> VideoInfo:
     if video_stream is None:
         raise ValidationError("No video stream found in the file.")
 
-    duration = float(fmt.get("duration") or video_stream.get("duration") or 0.0)
+    def _safe_float(val, default=0.0):
+        try:
+            return float(val)
+        except (ValueError, TypeError):
+            return default
+
+    duration = _safe_float(fmt.get("duration")) or _safe_float(video_stream.get("duration"))
     fps = _parse_fps(video_stream.get("avg_frame_rate", "0/0")) or _parse_fps(
         video_stream.get("r_frame_rate", "0/0")
     )

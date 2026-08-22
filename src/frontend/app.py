@@ -389,19 +389,42 @@ def main():
                 st.session_state.analyze_video_key = None
                 st.session_state.last_analysis_result = None
                 st.rerun()
-    
-            st.markdown(f"### AI Analysis: `{selected_video}`")
-    
+
+            # Fetch all available MP4 videos from Cloudflare R2
+            try:
+                r2_objects = r2.list_objects()
+                r2_videos = [o for o in r2_objects if o.lower().endswith(".mp4")]
+            except Exception:
+                r2_videos = []
+
+            # Resolve object key or fallback to first available R2 video if mock key was selected
+            resolved_key = r2.resolve_object_key(selected_video) if selected_video else None
+            if not resolved_key and r2_videos:
+                resolved_key = r2_videos[0]
+
+            st.markdown("### AI Video Analysis & Model Stream")
+
+            if r2_videos:
+                current_idx = r2_videos.index(resolved_key) if resolved_key in r2_videos else 0
+                selected_video = st.selectbox(
+                    "Select Video from Cloudflare R2 Bucket for Analysis:",
+                    options=r2_videos,
+                    index=current_idx,
+                    key="ai_analysis_r2_video_picker"
+                )
+            else:
+                selected_video = resolved_key or selected_video
+
             col_play, col_setup = st.columns([1, 1], gap="large")
-    
+
             with col_play:
                 st.markdown("##### Video Preview")
                 try:
                     video_url = r2.generate_presigned_url(selected_video)
                     st.video(video_url)
-                    st.caption(f"Source: `{selected_video}`")
+                    st.caption(f"Active R2 Object: `{selected_video}`")
                 except Exception as e:
-                    st.error(f"Failed to stream video: {e}")
+                    st.error(f"Failed to stream video from R2: {e}")
     
             with col_setup:
                 st.markdown("##### Analysis Parameters")
@@ -438,14 +461,17 @@ def main():
                     st.markdown("---")
                     st.subheader("Live Model Generation Output")
     
-                    temp_local_file = Path(f"temp_{Path(selected_video).name}")
-                    temp_compressed_file = Path(f"temp_compressed_{Path(selected_video).name}")
+                    temp_local_file = Path(f"temp_{Path(selected_video).name}").resolve()
+                    temp_compressed_file = Path(f"temp_compressed_{Path(selected_video).name}").resolve()
                     status_box = st.empty()
                     terminal_placeholder = st.empty()
     
                     try:
                         status_box.info("Downloading video from Cloudflare R2...")
                         r2.download_file(selected_video, temp_local_file)
+    
+                        if not temp_local_file.exists() or temp_local_file.stat().st_size == 0:
+                            raise ValueError(f"Video file '{selected_video}' could not be downloaded from Cloudflare R2 or is empty (0 bytes).")
     
                         status_box.info("Probing video constraints...")
                         info = video.probe_video(str(temp_local_file))
@@ -691,19 +717,43 @@ def main():
         else:
             st.markdown("### Incident Reports Library")
     
-            # Top action row: filters on left, upload button on right
-            filter_col1, filter_col2, filter_col3, upload_col = st.columns([2, 1, 1, 1])
-            with filter_col1:
-                search_term = st.text_input("Search reports...", placeholder="Location, type, person, object...").strip()
-            with filter_col2:
-                type_filter = st.selectbox("Type", ["All Types", "Robbery", "Fighting", "Shooting", "Stealing", "Abuse", "Vandalism", "Suspicious Behavior"])
-            with filter_col3:
-                status_filter = st.selectbox("Status", ["All Statuses", "Verified", "Under Review", "Unreviewed"])
-            with upload_col:
-                st.markdown("<div style='padding-top: 28px;'></div>", unsafe_allow_html=True)
-                show_upload = st.button("Upload New Video", width="stretch")
+            # --- PROMINENT TOP CONTROL CARD: SELECT ANY VIDEO FROM CLOUDFLARE R2 FOR AI ANALYSIS ---
+            with st.container(border=True):
+                st.markdown("""
+                <div style="font-size: 15px; font-weight: 600; color: #171A1F; margin-bottom: 2px;">
+                    Cloudflare R2 Surveillance Video Library
+                </div>
+                <div style="font-size: 13px; color: #667085; margin-bottom: 12px;">
+                    Select any video stored in Cloudflare R2 or upload new MP4 footage to analyze with NVIDIA Nemotron AI.
+                </div>
+                """, unsafe_allow_html=True)
     
-            # Upload panel (shown inline when button clicked)
+                try:
+                    all_objects = r2.list_objects()
+                    r2_videos = [obj for obj in all_objects if obj.lower().endswith(".mp4")]
+                except Exception as e:
+                    st.error(f"Failed to load R2 video library: {e}")
+                    r2_videos = []
+    
+                v_col1, v_col2, v_col3 = st.columns([3, 1.5, 1.5])
+                with v_col1:
+                    selected_r2_video = st.selectbox(
+                        "Available Footage in R2 Bucket",
+                        options=r2_videos if r2_videos else ["No MP4 videos found in R2"],
+                        key="main_r2_video_selector"
+                    )
+                with v_col2:
+                    st.markdown("<div style='padding-top: 28px;'></div>", unsafe_allow_html=True)
+                    if st.button("Run AI Analysis on Selected", width="stretch", type="primary"):
+                        if selected_r2_video and selected_r2_video != "No MP4 videos found in R2":
+                            st.session_state.analyze_video_key = selected_r2_video
+                            st.session_state.reports_subview = "analyze"
+                            st.rerun()
+                with v_col3:
+                    st.markdown("<div style='padding-top: 28px;'></div>", unsafe_allow_html=True)
+                    show_upload = st.button("Upload New MP4 to R2", width="stretch")
+    
+            # Upload panel (shown inline when upload button clicked)
             if show_upload:
                 st.session_state.show_upload_panel = not st.session_state.get("show_upload_panel", False)
     
@@ -738,32 +788,17 @@ def main():
                                         if tmp_path is not None and os.path.exists(tmp_path):
                                             os.unlink(tmp_path)
     
-            st.markdown("<div style='margin-top: 8px;'></div>", unsafe_allow_html=True)
+            st.markdown("<hr style='margin: 20px 0; border: 0; border-top: 1px solid #E4E7EC;'/>", unsafe_allow_html=True)
+            st.markdown("#### Database Incident Reports")
     
-            # Also allow selecting any existing R2 video to analyze directly
-            with st.expander("Analyze an Existing Video from Library", expanded=False):
-                try:
-                    with st.spinner("Fetching R2 library..."):
-                        all_objects = r2.list_objects()
-                    r2_videos = [obj for obj in all_objects if obj.lower().endswith(".mp4")]
-                except Exception as e:
-                    st.error(f"Failed to list R2 files: {e}")
-                    r2_videos = []
-    
-                if r2_videos:
-                    sel_col1, sel_col2 = st.columns([3, 1])
-                    with sel_col1:
-                        pick_video = st.selectbox(f"Select a video ({len(r2_videos)} found)", r2_videos, key="library_picker")
-                    with sel_col2:
-                        st.markdown("<div style='padding-top: 28px;'></div>", unsafe_allow_html=True)
-                        if st.button("Analyze Selected", width="stretch"):
-                            st.session_state.analyze_video_key = pick_video
-                            st.session_state.reports_subview = "analyze"
-                            st.rerun()
-                else:
-                    st.info("No videos found in R2 bucket.")
-    
-            st.markdown("<div style='margin-top: 8px;'></div>", unsafe_allow_html=True)
+            # Filter row for database incident report cards
+            filter_col1, filter_col2, filter_col3 = st.columns([2, 1, 1])
+            with filter_col1:
+                search_term = st.text_input("Search reports...", placeholder="Location, type, person, object...").strip()
+            with filter_col2:
+                type_filter = st.selectbox("Type", ["All Types", "Robbery", "Fighting", "Shooting", "Stealing", "Abuse", "Vandalism", "Suspicious Behavior"])
+            with filter_col3:
+                status_filter = st.selectbox("Status", ["All Statuses", "Verified", "Under Review", "Unreviewed"])
     
             # Load and filter reports
             reports = database.get_all_reports()
