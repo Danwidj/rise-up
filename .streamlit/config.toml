@@ -1,7 +1,11 @@
+# Pre-CSS paint. Kept in lock-step with the LIGHT palette in
+# src/frontend/theme.py (THEME_TOKENS["light"]) so the first frame does not
+# flash a different colour before the runtime stylesheet loads. The dark palette
+# is applied entirely via CSS variables at runtime.
 [theme]
 primaryColor = "#76B900"
-backgroundColor = "#FFFFFF"
-secondaryBackgroundColor = "#F7F8FA"
+backgroundColor = "#F7F8FA"
+secondaryBackgroundColor = "#FFFFFF"
 textColor = "#171A1F"
 font = "sans serif"
 
