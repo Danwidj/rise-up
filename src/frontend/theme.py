@@ -463,13 +463,23 @@ def _system_cookie_shim() -> None:
                     var m = document.cookie.match(/(?:^|;)\\s*ru_sys=(dark|light)/);
                     return m ? m[1] : null;
                 }
+                function alreadyReloaded(sys) {
+                    try { return window.sessionStorage.getItem('ru_sys_synced') === sys; }
+                    catch (e) { return false; }
+                }
+                function markReloaded(sys) {
+                    try { window.sessionStorage.setItem('ru_sys_synced', sys); }
+                    catch (e) { /* storage blocked: cookie re-read guard still applies */ }
+                }
                 function sync() {
                     var sys = mq.matches ? 'dark' : 'light';
-                    if (current() !== sys) {
-                        document.cookie = 'ru_sys=' + sys +
-                            ';path=/;max-age=31536000;SameSite=Lax';
-                        window.parent.location.reload();
-                    }
+                    if (current() === sys) return;
+                    document.cookie = 'ru_sys=' + sys +
+                        ';path=/;max-age=31536000;SameSite=Lax';
+                    if (current() !== sys) return;
+                    if (alreadyReloaded(sys)) return;
+                    markReloaded(sys);
+                    window.parent.location.reload();
                 }
                 sync();
                 if (mq.addEventListener) mq.addEventListener('change', sync);
