@@ -14,6 +14,7 @@ from dotenv import load_dotenv
 from src.backend.database import r2
 from src.backend import video, nim
 from src.frontend import database
+from src.frontend import theme
 
 # Load environment variables
 load_dotenv()
@@ -31,146 +32,9 @@ def main():
         initial_sidebar_state="expanded"
     )
     
-    # Custom CSS for Premium Enterprise Light UI
-    st.markdown("""
-    <style>
-        /* Global Styles & Google Fonts */
-        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
-    
-        html, body, [data-testid="stAppViewContainer"] {
-            font-family: 'Inter', sans-serif !important;
-            background-color: #F7F8FA !important;
-            color: #171A1F !important;
-        }
-    
-        /* Sidebar styling */
-        section[data-testid="stSidebar"] {
-            background-color: #FFFFFF !important;
-            border-right: 1px solid #E4E7EC !important;
-        }
-    
-        section[data-testid="stSidebar"] [data-testid="stMarkdownContainer"] p {
-            color: #667085 !important;
-            font-size: 14px;
-        }
-    
-        /* Headings override */
-        h1, h2, h3, h4, h5, h6 {
-            font-family: 'Inter', sans-serif !important;
-            color: #171A1F !important;
-            font-weight: 600 !important;
-        }
-    
-        /* Active & Inactive Sidebar Nav Button Styles */
-        section[data-testid="stSidebar"] div.stButton > button {
-            text-align: left !important;
-            padding: 10px 16px !important;
-            font-weight: 500 !important;
-            font-size: 14px !important;
-            border-radius: 8px !important;
-            width: 100% !important;
-            transition: all 0.2s ease !important;
-        }
-    
-        section[data-testid="stSidebar"] div.stButton > button[kind="primary"] {
-            background-color: #F1F8E8 !important;
-            color: #171A1F !important;
-            border: 1px solid #76B900 !important;
-            box-shadow: none !important;
-            font-weight: 600 !important;
-        }
-    
-        section[data-testid="stSidebar"] div.stButton > button[kind="secondary"] {
-            background-color: #FFFFFF !important;
-            color: #667085 !important;
-            border: 1px solid #E4E7EC !important;
-        }
-    
-        section[data-testid="stSidebar"] div.stButton > button[kind="secondary"]:hover {
-            background-color: #F7F8FA !important;
-            color: #171A1F !important;
-            border-color: #98A2B3 !important;
-        }
-    
-        /* Primary and secondary main view button overrides */
-        div[data-testid="stMainBlockContainer"] div.stButton > button[kind="primary"] {
-            background-color: #76B900 !important;
-            border: 1px solid #76B900 !important;
-            color: #FFFFFF !important;
-            border-radius: 6px !important;
-            font-weight: 600 !important;
-            padding: 8px 16px !important;
-            box-shadow: none !important;
-        }
-    
-        div[data-testid="stMainBlockContainer"] div.stButton > button[kind="primary"]:hover {
-            background-color: #5A8F00 !important;
-            border-color: #5A8F00 !important;
-        }
-    
-        div[data-testid="stMainBlockContainer"] div.stButton > button[kind="secondary"] {
-            background-color: #FFFFFF !important;
-            border: 1px solid #E4E7EC !important;
-            color: #171A1F !important;
-            border-radius: 6px !important;
-        }
-    
-        div[data-testid="stMainBlockContainer"] div.stButton > button[kind="secondary"]:hover {
-            background-color: #F7F8FA !important;
-            border-color: #98A2B3 !important;
-        }
-    
-        /* Input and selectors styling */
-        input, textarea, [data-baseweb="select"] {
-            background-color: #FFFFFF !important;
-            border: 1px solid #E4E7EC !important;
-            color: #171A1F !important;
-            border-radius: 8px !important;
-        }
-    
-        /* Badges */
-        .status-badge {
-            display: inline-block;
-            padding: 4px 10px;
-            font-size: 11px;
-            font-weight: 600;
-            border-radius: 20px;
-            text-transform: uppercase;
-            letter-spacing: 0.5px;
-        }
-        .status-verified { background-color: #F1F8E8; color: #16A34A; border: 1px solid rgba(22, 163, 74, 0.2); }
-        .status-review { background-color: #FFFBEB; color: #D97706; border: 1px solid rgba(217, 119, 6, 0.2); }
-        .status-unreviewed { background-color: #F3F4F6; color: #667085; border: 1px solid rgba(102, 112, 133, 0.2); }
-    
-        .sev-badge {
-            display: inline-block;
-            padding: 2px 8px;
-            font-size: 11px;
-            font-weight: 600;
-            border-radius: 4px;
-        }
-        .sev-5 { background-color: #FEE2E2; color: #DC2626; }
-        .sev-4 { background-color: #FFEDD5; color: #EA580C; }
-        .sev-3 { background-color: #FEF3C7; color: #D97706; }
-        .sev-2 { background-color: #ECFDF5; color: #16A34A; }
-        .sev-1 { background-color: #F3F4F6; color: #667085; }
-    
-        /* Dashboard metric cards - plain white, no circle border artifacts */
-        div[data-testid="stMainBlockContainer"] div[data-testid="stMetric"] {
-            background-color: #FFFFFF;
-            border: 1px solid #E4E7EC;
-            border-radius: 10px;
-            padding: 16px 20px;
-        }
-    
-        /* Terminal output block */
-        pre code {
-            color: #171A1F !important;
-            background-color: #F7F8FA !important;
-            border: 1px solid #E4E7EC !important;
-        }
-    </style>
-    """, unsafe_allow_html=True)
+    # Resolve + apply dark/light theming (single source of tokens) and draw the
+    # fixed top-right toggle. See src/frontend/theme.py.
+    theme.apply_theming()
     
     # Custom stdout Redirection class for Real-time Streaming in Streamlit
     class StreamToStreamlit:
@@ -322,21 +186,21 @@ def main():
     with header_col1:
         st.markdown("""
         <div style="margin-top: 10px;">
-            <span style="font-size: 28px; font-weight: 700; color: #171A1F; letter-spacing: -0.5px;">RISE UP</span>
-            <span style="font-size: 14px; font-weight: 500; color: #76B900; margin-left: 8px; border: 1px solid #76B900; padding: 2px 8px; border-radius: 4px;">NVIDIA POWERED</span>
-            <div style="font-size: 14px; color: #667085; margin-top: 4px;">AI-Powered Post-Incident Video Analysis and Intelligent Reporting Platform</div>
+            <span style="font-size: 28px; font-weight: 700; color: var(--ru-text); letter-spacing: -0.5px;">RISE UP</span>
+            <span style="font-size: 14px; font-weight: 500; color: var(--ru-accent); margin-left: 8px; border: 1px solid var(--ru-accent); padding: 2px 8px; border-radius: 4px;">NVIDIA POWERED</span>
+            <div style="font-size: 14px; color: var(--ru-text-muted); margin-top: 4px;">AI-Powered Post-Incident Video Analysis and Intelligent Reporting Platform</div>
         </div>
         """, unsafe_allow_html=True)
     with header_col2:
         st.image("src/frontend/assets/nvidia_logo_horizontal.png", width="stretch")
     
-    st.markdown("<hr style='margin: 12px 0 24px 0; border: 0; border-top: 1px solid #E4E7EC;'/>", unsafe_allow_html=True)
+    st.markdown("<hr style='margin: 12px 0 24px 0; border: 0; border-top: 1px solid var(--ru-border);'/>", unsafe_allow_html=True)
     
     # --- SIDEBAR NAVIGATION ---
     with st.sidebar:
         st.markdown("""
         <div style="padding: 8px 0 16px 0;">
-            <span style="font-size: 16px; font-weight: 700; color: #171A1F;">Navigation</span>
+            <span style="font-size: 16px; font-weight: 700; color: var(--ru-text);">Navigation</span>
         </div>
         """, unsafe_allow_html=True)
     
@@ -360,7 +224,7 @@ def main():
     
         st.markdown("---")
         st.markdown("""
-        <div style="font-size: 12px; color: #98A2B3; text-align: center; margin-top: 12px;">
+        <div style="font-size: 12px; color: var(--ru-text-faint); text-align: center; margin-top: 12px;">
             <b>SMU IS483 Group Project</b><br>Rise Up
         </div>
         """, unsafe_allow_html=True)
@@ -611,14 +475,14 @@ def main():
                     end_pct = min(100.0, start_pct + duration_pct)
     
                     st.markdown(f"""
-                    <div style="background-color: #FFFFFF; border: 1px solid #E4E7EC; border-radius: 8px; padding: 12px; margin-top: 16px;">
-                        <div style="font-size: 13px; font-weight: 600; color: #667085; margin-bottom: 8px;">Timeline Window ({report['start_timestamp']} - {report['end_timestamp']})</div>
-                        <div style="height: 12px; background-color: #E4E7EC; border-radius: 6px; position: relative; width: 100%;">
-                            <div style="position: absolute; left: {start_pct:.1f}%; width: {duration_pct:.1f}%; height: 100%; background-color: #76B900; border-radius: 6px;"></div>
-                            <div style="position: absolute; left: {start_pct:.1f}%; height: 16px; width: 2px; background-color: #DC2626; top: -2px;"></div>
-                            <div style="position: absolute; left: {end_pct:.1f}%; height: 16px; width: 2px; background-color: #DC2626; top: -2px;"></div>
+                    <div style="background-color: var(--ru-surface); border: 1px solid var(--ru-border); border-radius: 8px; padding: 12px; margin-top: 16px;">
+                        <div style="font-size: 13px; font-weight: 600; color: var(--ru-text-muted); margin-bottom: 8px;">Timeline Window ({report['start_timestamp']} - {report['end_timestamp']})</div>
+                        <div style="height: 12px; background-color: var(--ru-timeline-track); border-radius: 6px; position: relative; width: 100%;">
+                            <div style="position: absolute; left: {start_pct:.1f}%; width: {duration_pct:.1f}%; height: 100%; background-color: var(--ru-accent); border-radius: 6px;"></div>
+                            <div style="position: absolute; left: {start_pct:.1f}%; height: 16px; width: 2px; background-color: var(--ru-danger); top: -2px;"></div>
+                            <div style="position: absolute; left: {end_pct:.1f}%; height: 16px; width: 2px; background-color: var(--ru-danger); top: -2px;"></div>
                         </div>
-                        <div style="display: flex; justify-content: space-between; font-size: 11px; color: #98A2B3; margin-top: 6px;">
+                        <div style="display: flex; justify-content: space-between; font-size: 11px; color: var(--ru-text-faint); margin-top: 6px;">
                             <span>00:00 (Start)</span>
                             <span>Incident Range: {report['start_timestamp']} - {report['end_timestamp']}</span>
                             <span>Clip End (~{max_clip_seconds // 60:02d}:{max_clip_seconds % 60:02d})</span>
@@ -643,16 +507,16 @@ def main():
                 tag_col1, tag_col2 = st.columns(2)
                 with tag_col1:
                     st.markdown(f"""
-                    <div style="border: 1px solid #E4E7EC; border-radius: 8px; padding: 12px; text-align: center; background-color: #F7F8FA; height: 100px; display: flex; flex-direction: column; justify-content: center;">
-                        <div style="font-size: 10px; color: #98A2B3; font-weight: 700; text-transform: uppercase;">Person of Interest</div>
-                        <div style="font-size: 12px; font-weight: 600; color: #171A1F; margin-top: 6px;">{report['poi_detected'] or 'None'}</div>
+                    <div style="border: 1px solid var(--ru-border); border-radius: 8px; padding: 12px; text-align: center; background-color: var(--ru-surface-muted); height: 100px; display: flex; flex-direction: column; justify-content: center;">
+                        <div style="font-size: 10px; color: var(--ru-text-faint); font-weight: 700; text-transform: uppercase;">Person of Interest</div>
+                        <div style="font-size: 12px; font-weight: 600; color: var(--ru-text); margin-top: 6px;">{report['poi_detected'] or 'None'}</div>
                     </div>
                     """, unsafe_allow_html=True)
                 with tag_col2:
                     st.markdown(f"""
-                    <div style="border: 1px solid #E4E7EC; border-radius: 8px; padding: 12px; text-align: center; background-color: #F7F8FA; height: 100px; display: flex; flex-direction: column; justify-content: center;">
-                        <div style="font-size: 10px; color: #98A2B3; font-weight: 700; text-transform: uppercase;">Instrument / Object</div>
-                        <div style="font-size: 12px; font-weight: 600; color: #171A1F; margin-top: 6px;">{report['instruments_detected'] or 'None'}</div>
+                    <div style="border: 1px solid var(--ru-border); border-radius: 8px; padding: 12px; text-align: center; background-color: var(--ru-surface-muted); height: 100px; display: flex; flex-direction: column; justify-content: center;">
+                        <div style="font-size: 10px; color: var(--ru-text-faint); font-weight: 700; text-transform: uppercase;">Instrument / Object</div>
+                        <div style="font-size: 12px; font-weight: 600; color: var(--ru-text); margin-top: 6px;">{report['instruments_detected'] or 'None'}</div>
                     </div>
                     """, unsafe_allow_html=True)
     
@@ -720,10 +584,10 @@ def main():
             # --- PROMINENT TOP CONTROL CARD: SELECT ANY VIDEO FROM CLOUDFLARE R2 FOR AI ANALYSIS ---
             with st.container(border=True):
                 st.markdown("""
-                <div style="font-size: 15px; font-weight: 600; color: #171A1F; margin-bottom: 2px;">
+                <div style="font-size: 15px; font-weight: 600; color: var(--ru-text); margin-bottom: 2px;">
                     Cloudflare R2 Surveillance Video Library
                 </div>
-                <div style="font-size: 13px; color: #667085; margin-bottom: 12px;">
+                <div style="font-size: 13px; color: var(--ru-text-muted); margin-bottom: 12px;">
                     Select any video stored in Cloudflare R2 or upload new MP4 footage to analyze with NVIDIA Nemotron AI.
                 </div>
                 """, unsafe_allow_html=True)
@@ -788,7 +652,7 @@ def main():
                                         if tmp_path is not None and os.path.exists(tmp_path):
                                             os.unlink(tmp_path)
     
-            st.markdown("<hr style='margin: 20px 0; border: 0; border-top: 1px solid #E4E7EC;'/>", unsafe_allow_html=True)
+            st.markdown("<hr style='margin: 20px 0; border: 0; border-top: 1px solid var(--ru-border);'/>", unsafe_allow_html=True)
             st.markdown("#### Database Incident Reports")
     
             # Filter row for database incident report cards
@@ -826,19 +690,19 @@ def main():
                                     st.markdown(f"""
                                     <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
                                         <span class="status-badge status-{'verified' if r['verification_status']=='Verified' else 'review' if r['verification_status']=='Under Review' else 'unreviewed'}">{r['verification_status']}</span>
-                                        <span style="font-size: 11px; color: #98A2B3; font-weight: 500;">Report #{r['id']}</span>
+                                        <span style="font-size: 11px; color: var(--ru-text-faint); font-weight: 500;">Report #{r['id']}</span>
                                     </div>
                                     <h4 style="margin: 2px 0 6px 0; font-size: 16px;">{r['incident_type']}</h4>
-                                    <div style="font-size: 12px; color: #667085; margin-bottom: 12px;">
+                                    <div style="font-size: 12px; color: var(--ru-text-muted); margin-bottom: 12px;">
                                         <span style="margin-right: 12px;">Location: {r['location']}</span>
                                         <span>Time: {r['start_timestamp']} - {r['end_timestamp']}</span>
                                     </div>
-                                    <p style="font-size: 13px; color: #667085; line-height: 1.5; height: 60px; overflow: hidden; margin-bottom: 12px;">
+                                    <p style="font-size: 13px; color: var(--ru-text-muted); line-height: 1.5; height: 60px; overflow: hidden; margin-bottom: 12px;">
                                         {r['summary'][:110] + '...' if len(r['summary']) > 110 else r['summary']}
                                     </p>
-                                    <div style="display: flex; justify-content: space-between; align-items: center; border-top: 1px solid #E4E7EC; padding-top: 12px; margin-bottom: 12px;">
-                                        <span style="font-size: 12px; color: #667085;">Severity: <span class="sev-badge sev-{r['severity']}">{r['severity']}/5</span></span>
-                                        <span style="font-size: 12px; color: #667085;">Confidence: <b>{r['confidence_score']:.1f}%</b></span>
+                                    <div style="display: flex; justify-content: space-between; align-items: center; border-top: 1px solid var(--ru-border); padding-top: 12px; margin-bottom: 12px;">
+                                        <span style="font-size: 12px; color: var(--ru-text-muted);">Severity: <span class="sev-badge sev-{r['severity']}">{r['severity']}/5</span></span>
+                                        <span style="font-size: 12px; color: var(--ru-text-muted);">Confidence: <b>{r['confidence_score']:.1f}%</b></span>
                                     </div>
                                     """, unsafe_allow_html=True)
     
@@ -847,9 +711,9 @@ def main():
                                         st.rerun()
             else:
                 st.markdown("""
-                <div style="text-align: center; padding: 60px 0; color: #98A2B3;">
+                <div style="text-align: center; padding: 60px 0; color: var(--ru-text-faint);">
                     <div style="font-size: 32px; margin-bottom: 12px;">--</div>
-                    <div style="font-size: 16px; font-weight: 600; color: #667085;">No incident reports found</div>
+                    <div style="font-size: 16px; font-weight: 600; color: var(--ru-text-muted);">No incident reports found</div>
                     <div style="font-size: 14px; margin-top: 6px;">Try adjusting your filters or upload a new video to analyze</div>
                 </div>
                 """, unsafe_allow_html=True)
@@ -868,8 +732,8 @@ def main():
     
         # Filters in a plain container (no st.container(border) to avoid the circle bug)
         st.markdown("""
-        <div style="background-color: #FFFFFF; border: 1px solid #E4E7EC; border-radius: 10px; padding: 16px 20px; margin-bottom: 24px;">
-            <div style="font-size: 14px; font-weight: 600; color: #171A1F; margin-bottom: 12px;">Dashboard Filters</div>
+        <div style="background-color: var(--ru-surface); border: 1px solid var(--ru-border); border-radius: 10px; padding: 16px 20px; margin-bottom: 24px;">
+            <div style="font-size: 14px; font-weight: 600; color: var(--ru-text); margin-bottom: 12px;">Dashboard Filters</div>
         </div>
         """, unsafe_allow_html=True)
     
@@ -931,7 +795,8 @@ def main():
             st.markdown("##### Filtered Records Log")
             display_df = df[['id', 'incident_type', 'location', 'start_timestamp', 'end_timestamp', 'severity', 'confidence_score', 'verification_status']].copy()
             display_df.columns = ['ID', 'Incident Type', 'Location', 'Start', 'End', 'Severity', 'Confidence (%)', 'Status']
-            st.dataframe(display_df, width="stretch", hide_index=True)
+            display_df['Confidence (%)'] = display_df['Confidence (%)'].map(lambda v: f"{float(v):.1f}")
+            theme.render_dataframe(display_df)
         else:
             st.info("No data matches the selected filters. Please expand your filter options.")
 

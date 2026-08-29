@@ -4,7 +4,7 @@
 
 ```bash
 uv sync
-uv run streamlit run src/frontend/app.py
+uv run streamlit run main.py
 ```
 
 The app opens at `http://localhost:8501`.
