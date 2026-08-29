@@ -522,7 +522,9 @@ def apply_theming() -> str:
     system = _system_preference()
     mode = resolve_theme(system, explicit)
 
-    st.markdown(_stylesheet(mode, system_driven=explicit is None), unsafe_allow_html=True)
+    st.markdown(
+        _stylesheet(mode, system_driven=explicit is None), unsafe_allow_html=True
+    )
     _system_cookie_shim()
 
     # The toggle always writes an explicit choice, flipping the current mode.

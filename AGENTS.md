@@ -6,7 +6,7 @@ This file is the project's committed home for project-intrinsic agent knowledge:
 
 ## Frontend
 
-- Entrypoint: `main.py` -> `src.frontend.app.main`. All UI lives in `src/frontend/app.py`.
+- Entrypoint: `main.py` -> `src.frontend.app.main`. Page UI lives in `src/frontend/app.py`; theming and the toggle live in `src/frontend/theme.py`.
 - Run: `uv sync`, then `uv run streamlit run main.py`. Tests `uv run pytest`, lint `uv run ruff check`.
 - Theming: dark/light is driven entirely from `src/frontend/theme.py`. Every colour is a
   `--ru-*` CSS custom property defined once per mode in `THEME_TOKENS`; app code (including
